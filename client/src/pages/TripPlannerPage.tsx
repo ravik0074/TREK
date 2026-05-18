@@ -38,6 +38,9 @@ import { useTripWebSocket } from '../hooks/useTripWebSocket'
 import { useRouteCalculation } from '../hooks/useRouteCalculation'
 import { usePlaceSelection } from '../hooks/usePlaceSelection'
 import { usePlannerHistory } from '../hooks/usePlannerHistory'
+import { useDestinations } from '../hooks/useDestinations'
+import { DestinationsControls } from '../components/Map/DestinationsControls'
+import type { DestCategory } from '../components/Map/DestinationsLayer'
 import type { Accommodation, TripMember, Day, Place, Reservation, PackingItem, TodoItem } from '../types'
 import { ListTodo, Upload, Plus, Trash2, FolderPlus } from 'lucide-react'
 
@@ -272,6 +275,21 @@ export default function TripPlannerPage(): React.ReactElement | null {
   const [fitKey, setFitKey] = useState<number>(0)
   const initialFitTripId = useRef<number | null>(null)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<'left' | 'right' | null>(null)
+
+  // ── CA Destinations layer ──────────────────────────────────────────────────
+  const [showDestinations, setShowDestinations] = useState(false)
+  const [activeDestCategories, setActiveDestCategories] = useState<Set<DestCategory>>(
+    new Set(['national_park', 'state_park', 'museum', 'attraction', 'viewpoint', 'historic'])
+  )
+  const { data: destData, isLoading: destLoading, error: destError } = useDestinations(showDestinations)
+  const handleToggleDestLayer = () => setShowDestinations(v => !v)
+  const handleToggleDestCategory = (cat: DestCategory) => {
+    setActiveDestCategories(prev => {
+      const next = new Set(prev)
+      if (next.has(cat)) next.delete(cat); else next.add(cat)
+      return next
+    })
+  }
   const mobilePlanScrollTopRef = useRef<number>(0)
   const mobilePlacesScrollTopRef = useRef<number>(0)
   const [deletePlaceId, setDeletePlaceId] = useState<number | null>(null)
@@ -832,8 +850,22 @@ export default function TripPlannerPage(): React.ReactElement | null {
                 const r = reservations.find(x => x.id === rid)
                 if (r) setMapTransportDetail(r)
               }}
+              destinations={showDestinations ? destData : null}
+              activeDestCategories={activeDestCategories}
             />
 
+            {/* ── CA Destinations layer toggle + filter panel ── */}
+            <div className="hidden md:block" style={{ position: 'absolute', top: 10, right: rightCollapsed ? 10 : rightWidth + 10, zIndex: 500, pointerEvents: 'auto' }}>
+              <DestinationsControls
+                showLayer={showDestinations}
+                onToggleLayer={handleToggleDestLayer}
+                activeCategories={activeDestCategories}
+                onToggleCategory={handleToggleDestCategory}
+                isLoading={destLoading}
+                error={destError}
+                featureCount={destData?.features?.length ?? 0}
+              />
+            </div>
 
             <div className="hidden md:block" style={{ position: 'absolute', left: 10, top: 10, bottom: 10, zIndex: 20 }}>
               <button onClick={() => setLeftCollapsed(c => !c)}

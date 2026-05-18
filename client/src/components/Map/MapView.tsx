@@ -9,6 +9,8 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { mapsApi } from '../../api/client'
 import { getCategoryIcon, CATEGORY_ICON_MAP } from '../shared/categoryIcons'
 import ReservationOverlay from './ReservationOverlay'
+import { DestinationsLayer } from './DestinationsLayer'
+import type { DestinationCollection, DestCategory } from './DestinationsLayer'
 import type { Reservation } from '../../types'
 
 function categoryIconSvg(iconName: string | null | undefined, size: number): string {
@@ -392,6 +394,8 @@ export const MapView = memo(function MapView({
   showReservationStats = false,
   visibleConnectionIds = [] as number[],
   onReservationClick,
+  destinations = null as DestinationCollection | null,
+  activeDestCategories = new Set<DestCategory>(),
 }: any) {
   const visibleReservations = useMemo(() => {
     if (!visibleConnectionIds || visibleConnectionIds.length === 0) return []
@@ -612,6 +616,11 @@ export const MapView = memo(function MapView({
         showConnections
         showStats={showReservationStats}
         onEndpointClick={onReservationClick}
+      />
+
+      <DestinationsLayer
+        data={destinations}
+        activeCategories={activeDestCategories}
       />
     </MapContainer>
     {isMobile && <LocationButton

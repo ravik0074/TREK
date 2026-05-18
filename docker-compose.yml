@@ -52,3 +52,23 @@ services:
       timeout: 10s
       retries: 3
       start_period: 15s
+
+  # ── California Destinations Sidecar ──────────────────────────────────────────
+  destinations:
+    build:
+      context: ./sidecar
+      dockerfile: Dockerfile
+    container_name: trek-destinations
+    ports:
+      - "3001:3001"
+    environment:
+      # Get a free NPS API key at https://www.nps.gov/subjects/developer/get-started.htm
+      # Without a key the NPS endpoint falls back to DEMO_KEY (rate-limited)
+      - NPS_API_KEY=${NPS_API_KEY:-DEMO_KEY}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:3001/health')"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
